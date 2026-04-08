@@ -38,9 +38,13 @@ function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('シフト表管理')
     .addItem('概要シートを初期化', 'initOverviewSheet')
-    .addItem('選択日の詳細スケジュールを生成', 'generateSelectedDateSchedule')
     .addSeparator()
+    .addItem('全体運送計画を生成・更新', 'createConsolidatedSchedule')
+    .addItem('選択日の詳細スケジュールを生成', 'generateSelectedDateSchedule')
     .addItem('全日程の詳細スケジュールを一括生成', 'generateAllSchedules')
+    .addSeparator()
+    .addItem('サンプルデータを投入', 'insertSampleData')
+    .addItem('トリガーを設定（自動更新）', 'setupTriggers')
     .addToUi();
 }
 

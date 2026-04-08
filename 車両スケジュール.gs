@@ -238,19 +238,29 @@ function populateScheduleFromData(sheet, dayData) {
 }
 
 /**
- * 時刻をパースして時間（数値）を返す
+ * 時刻をパースして時間（整数）を返す
+ * Date/文字列/数値に対応
  */
 function parseTime(timeValue) {
-  if (!timeValue) return null;
+  if (timeValue === null || timeValue === undefined || timeValue === '') return null;
 
   if (timeValue instanceof Date) {
     return timeValue.getHours();
   }
 
   if (typeof timeValue === 'string') {
-    var match = timeValue.match(/(\d{1,2})/);
+    var match = timeValue.match(/(\d{1,2}):?(\d{2})?/);
     if (match) {
       return parseInt(match[1], 10);
+    }
+  }
+
+  if (typeof timeValue === 'number') {
+    if (timeValue >= 0 && timeValue < 1) {
+      return Math.floor(timeValue * 24);
+    }
+    if (timeValue >= 0 && timeValue <= 25) {
+      return Math.floor(timeValue);
     }
   }
 

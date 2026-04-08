@@ -14,21 +14,22 @@ function onEdit(e) {
   var sheet = e.source.getActiveSheet();
   var range = e.range;
 
-  // 概要シートのA列（日付列）への編集のみ処理
+  // 概要シートへの編集のみ処理
   if (sheet.getName() !== OVERVIEW_SHEET_NAME) return;
-  if (range.getColumn() !== 1) return;
   if (range.getRow() < 2) return;
 
-  var value = range.getValue();
-  if (!(value instanceof Date)) return;
+  // A列（日付列）への編集：個別スケジュールシート自動生成
+  if (range.getColumn() === 1) {
+    var value = range.getValue();
+    if (!(value instanceof Date)) return;
 
-  // 該当日付のスケジュールシートが存在しなければ自動生成
-  var dateStr = Utilities.formatDate(value, 'Asia/Tokyo', 'yyyy-MM-dd');
-  var sheetName = SCHEDULE_PREFIX + dateStr;
-  var ss = e.source;
+    var dateStr = Utilities.formatDate(value, 'Asia/Tokyo', 'yyyy-MM-dd');
+    var sheetName = SCHEDULE_PREFIX + dateStr;
+    var ss = e.source;
 
-  if (!ss.getSheetByName(sheetName)) {
-    createDailyScheduleSheet(value);
+    if (!ss.getSheetByName(sheetName)) {
+      createDailyScheduleSheet(value);
+    }
   }
 }
 
@@ -66,8 +67,10 @@ function setupTriggers() {
   // 既存トリガーを削除
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'onChangeHandler' ||
-        triggers[i].getHandlerFunction() === 'syncScheduleOnEdit') {
+    var handler = triggers[i].getHandlerFunction();
+    if (handler === 'onChangeHandler' ||
+        handler === 'syncScheduleOnEdit' ||
+        handler === 'syncConsolidatedOnEdit') {
       ScriptApp.deleteTrigger(triggers[i]);
     }
   }
@@ -79,12 +82,24 @@ function setupTriggers() {
     .create();
 
   // onEdit トリガーを設定（インストーラブル版）
+  // 個別スケジュールシートの同期
   ScriptApp.newTrigger('syncScheduleOnEdit')
     .forSpreadsheet(SpreadsheetApp.getActive())
     .onEdit()
     .create();
 
-  SpreadsheetApp.getUi().alert('トリガーを設定しました。');
+  // onEdit トリガー（全体運送計画の同期）
+  ScriptApp.newTrigger('syncConsolidatedOnEdit')
+    .forSpreadsheet(SpreadsheetApp.getActive())
+    .onEdit()
+    .create();
+
+  SpreadsheetApp.getUi().alert(
+    'トリガーを設定しました。\n\n' +
+    '概要シートを編集すると以下が自動更新されます:\n' +
+    '・個別スケジュールシート（運送計画_日付）\n' +
+    '・全体運送計画シート'
+  );
 }
 
 /**
@@ -110,5 +125,22 @@ function syncScheduleOnEdit(e) {
   // スケジュールシートが存在する場合のみ更新
   if (e.source.getSheetByName(sheetName)) {
     createDailyScheduleSheet(dateValue);
+  }
+}
+
+/**
+ * インストーラブル onEdit トリガー
+ * 概要シートの変更時に全体運送計画シートを自動更新
+ */
+function syncConsolidatedOnEdit(e) {
+  if (!e) return;
+
+  var sheet = e.source.getActiveSheet();
+  if (sheet.getName() !== OVERVIEW_SHEET_NAME) return;
+  if (e.range.getRow() < 2) return;
+
+  // 全体運送計画シートが存在する場合のみ更新
+  if (e.source.getSheetByName(CONSOLIDATED_SHEET_NAME)) {
+    refreshConsolidatedSchedule();
   }
 }
