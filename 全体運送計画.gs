@@ -21,21 +21,8 @@
 
 var CONSOLIDATED_SHEET_NAME = '全体運送計画';
 
-// 案件ごとの色分け（案件名に部分一致で判定）
-var PROJECT_COLORS = {
-  'タイ人': '#c9daf8',
-  'モノai': '#d9ead3',
-  'モノAI': '#d9ead3',
-  'クラフト': '#fce5cd',
-  'PDR': '#d9d2e9',
-  'pdr': '#d9d2e9',
-  'W2': '#f4cccc',
-  'w2': '#f4cccc',
-  'アトラス': '#fff2cc',
-  '梱包': '#ead1dc'
-};
-var DEFAULT_PROJECT_COLOR = '#e8e8e8';
-var CONFLICT_COLOR = '#ff8a80';
+var USED_COLOR = '#d9e2f3';     // 使用中セルの背景色
+var CONFLICT_COLOR = '#ff8a80'; // 重複セルの背景色（赤）
 
 /**
  * 全体運送計画シートを生成・更新
@@ -101,7 +88,6 @@ function createConsolidatedSchedule() {
 
   SpreadsheetApp.getUi().alert(
     dates.length + '日分の全体運送計画を生成しました。\n' +
-    '案件ごとに色分けされています。\n' +
     '重複がある場合は赤色で表示されます。'
   );
 }
@@ -285,11 +271,10 @@ function populateConsolidatedData_(sheet, vehicleData, timeStartRow) {
         endSlot = Math.min(Math.floor(arrHour) - START_HOUR, TIME_SLOTS - 1);
       }
 
-      var color = getProjectColor_(entry.projectName);
-
       for (var slot = startSlot; slot <= endSlot; slot++) {
         var row = timeStartRow + slot;
         var existing = sheet.getRange(row, col).getValue();
+        var color = USED_COLOR;
 
         var cellText;
         if (slot === startSlot) {
@@ -304,9 +289,8 @@ function populateConsolidatedData_(sheet, vehicleData, timeStartRow) {
         // 重複チェック
         if (existing && existing !== '' && existing !== '↓') {
           cellText = existing + '\n' + entry.projectName;
-          color = CONFLICT_COLOR; // 重複は赤で警告
+          color = CONFLICT_COLOR;
         } else if (existing === '↓') {
-          // 前の案件の続きと新しい案件が重複
           cellText = '↓ / ' + entry.projectName;
           color = CONFLICT_COLOR;
         }
@@ -364,21 +348,6 @@ function parseTimeValue_(timeValue) {
 }
 
 /**
- * 案件名から色を取得（部分一致）
- */
-function getProjectColor_(projectName) {
-  if (!projectName) return DEFAULT_PROJECT_COLOR;
-
-  var name = String(projectName);
-  for (var key in PROJECT_COLORS) {
-    if (name.indexOf(key) >= 0) {
-      return PROJECT_COLORS[key];
-    }
-  }
-  return DEFAULT_PROJECT_COLOR;
-}
-
-/**
  * アサイン状況に応じたセル色を適用
  */
 function applyAssignColor_(sheet, row, col, status) {
@@ -407,40 +376,20 @@ function addConsolidatedLegend_(sheet) {
   var legendCol = VEHICLE_TYPES.length + 3;
   var row = 4;
 
-  sheet.getRange(row, legendCol).setValue('【凡例：案件カラー】');
+  sheet.getRange(row, legendCol).setValue('【凡例】');
   sheet.getRange(row, legendCol).setFontWeight('bold').setFontSize(10);
   sheet.setColumnWidth(legendCol, 160);
   row++;
 
-  var displayNames = {
-    'タイ人': 'タイ人様',
-    'モノai': 'モノai様',
-    'クラフト': 'クラフトフィックス',
-    'PDR': 'PDR',
-    'W2': 'W2様',
-    'アトラス': 'アトラス（トラス）',
-    '梱包': '梱包資材'
-  };
-
-  for (var key in PROJECT_COLORS) {
-    // 同じ色のエイリアスはスキップ
-    if (key === 'モノAI' || key === 'pdr' || key === 'w2') continue;
-
-    var label = displayNames[key] || key;
-    sheet.getRange(row, legendCol)
-      .setValue(label)
-      .setBackground(PROJECT_COLORS[key])
-      .setFontSize(9);
-    row++;
-  }
-
+  sheet.getRange(row, legendCol).setValue('使用中')
+    .setBackground(USED_COLOR).setFontSize(9);
   row++;
-  sheet.getRange(row, legendCol)
-    .setValue('重複（要確認）')
-    .setBackground(CONFLICT_COLOR)
-    .setFontColor('#ffffff')
-    .setFontWeight('bold')
-    .setFontSize(9);
+  sheet.getRange(row, legendCol).setValue('空き')
+    .setBackground('#ffffff').setFontSize(9);
+  row++;
+  sheet.getRange(row, legendCol).setValue('重複（要確認）')
+    .setBackground(CONFLICT_COLOR).setFontColor('#ffffff')
+    .setFontWeight('bold').setFontSize(9);
   row += 2;
 
   sheet.getRange(row, legendCol).setValue('【アサイン状況】');
