@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トラス配置図 - 6,000×2,700</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Hiragino Sans','Yu Gothic','Meiryo','Helvetica Neue',sans-serif;padding:20px;background:#fff;color:#333}
+.header{text-align:center;border-bottom:3px solid #333;padding-bottom:15px;margin-bottom:30px}
+.header h1{font-size:26px;letter-spacing:2px}
+.header p{color:#666;margin:5px 0 0;font-size:13px}
+.section{margin:30px 0;page-break-inside:avoid}
+.section-title{font-size:16px;background:#333;color:#fff;padding:8px 16px;margin:0 0 15px;display:inline-block;letter-spacing:1px}
+.svg-wrap{text-align:center;overflow-x:auto;margin-bottom:10px}
+svg text{font-family:'Helvetica Neue','Hiragino Sans','Yu Gothic',sans-serif}
+.elev-row{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.elev-row>div{flex:1;min-width:280px}
+.elev-row>div:first-child{flex:2.5}
+table{border-collapse:collapse;width:100%;max-width:900px;margin:0 auto}
+th{background:#333;color:#fff;padding:10px;border:1px solid #555;font-size:12px;white-space:nowrap}
+td{padding:8px 12px;border:1px solid #aaa;text-align:center;font-size:12px}
+tr:nth-child(even) td{background:#f7f7f7}
+.highlight td{background:#fff3cd!important;font-weight:bold}
+.notes{max-width:900px;margin:20px auto;padding:15px;background:#f8f8f8;border-left:4px solid #333;font-size:12px}
+.notes h3{margin:0 0 8px;font-size:14px}
+.notes ul{margin:0;padding-left:20px}
+.notes li{margin:4px 0}
+@media print{body{padding:10px}.section{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div class="header">
+<h1>トラス配置図</h1>
+<p>小間サイズ: 6,000mm × 2,700mm ｜ ピン型黒トラス220角（35mm径） ｜ 四隅コーナー設置</p>
+</div>
+
+<!-- ==================== 平面図 ==================== -->
+<div class="section">
+<div class="section-title">平面図 (Plan View)</div>
+<div class="svg-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-700 -850 8400 5400" style="max-width:1050px;width:100%">
+<defs>
+  <marker id="p-ae" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="10" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6z" fill="#06c"/></marker>
+  <marker id="p-ar" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="10" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6z" fill="#c00"/></marker>
+  <pattern id="tp" width="220" height="220" patternUnits="userSpaceOnUse">
+    <rect width="220" height="220" fill="#d5d5d5"/>
+    <line x1="0" y1="0" x2="220" y2="220" stroke="#999" stroke-width="5"/>
+    <line x1="220" y1="0" x2="0" y2="220" stroke="#999" stroke-width="5"/>
+  </pattern>
+</defs>
+
+<!-- Booth outline -->
+<rect x="0" y="0" width="6000" height="2700" fill="#e8f4fd" stroke="#999" stroke-width="5" stroke-dasharray="40,20"/>
+
+<!-- ===== Display Wall Panels (展示壁 8枚: 2枚×4組) ===== -->
+<!-- Behind back truss, against booth back boundary -->
+<!-- Station 1 -->
+<rect x="930" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<rect x="1400" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<!-- Station 2 -->
+<rect x="2010" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<rect x="2480" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<!-- Station 3 -->
+<rect x="3090" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<rect x="3560" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<!-- Station 4 -->
+<rect x="4170" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<rect x="4640" y="30" width="430" height="80" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<!-- Wall panel labels -->
+<text x="1380" y="170" text-anchor="middle" fill="#336" font-size="65">展示壁×2</text>
+<text x="2460" y="170" text-anchor="middle" fill="#336" font-size="65">展示壁×2</text>
+<text x="3540" y="170" text-anchor="middle" fill="#336" font-size="65">展示壁×2</text>
+<text x="4620" y="170" text-anchor="middle" fill="#336" font-size="65">展示壁×2</text>
+
+<!-- ===== Display Tables (展示台 4台) ===== -->
+<!-- Inside truss frame, in front of back truss -->
+<rect x="930" y="700" width="900" height="450" fill="#fff8e1" stroke="#996600" stroke-width="4" rx="5"/>
+<text x="1380" y="950" text-anchor="middle" fill="#996600" font-size="75" font-weight="bold">展示台 1</text>
+<rect x="2010" y="700" width="900" height="450" fill="#fff8e1" stroke="#996600" stroke-width="4" rx="5"/>
+<text x="2460" y="950" text-anchor="middle" fill="#996600" font-size="75" font-weight="bold">展示台 2</text>
+<rect x="3090" y="700" width="900" height="450" fill="#fff8e1" stroke="#996600" stroke-width="4" rx="5"/>
+<text x="3540" y="950" text-anchor="middle" fill="#996600" font-size="75" font-weight="bold">展示台 3</text>
+<rect x="4170" y="700" width="900" height="450" fill="#fff8e1" stroke="#996600" stroke-width="4" rx="5"/>
+<text x="4620" y="950" text-anchor="middle" fill="#996600" font-size="75" font-weight="bold">展示台 4</text>
+
+<!-- ===== Truss Frame (Top view) ===== -->
+<!-- Top horizontal: 3x 1.5m -->
+<rect x="750" y="380" width="1500" height="220" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<rect x="2250" y="380" width="1500" height="220" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<rect x="3750" y="380" width="1500" height="220" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<!-- joint lines top -->
+<line x1="2250" y1="380" x2="2250" y2="600" stroke="#c00" stroke-width="3" stroke-dasharray="10,6"/>
+<line x1="3750" y1="380" x2="3750" y2="600" stroke="#c00" stroke-width="3" stroke-dasharray="10,6"/>
+
+<!-- Bottom horizontal: 3x 1.5m -->
+<rect x="750" y="2100" width="1500" height="220" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<rect x="2250" y="2100" width="1500" height="220" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<rect x="3750" y="2100" width="1500" height="220" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<!-- joint lines bottom -->
+<line x1="2250" y1="2100" x2="2250" y2="2320" stroke="#c00" stroke-width="3" stroke-dasharray="10,6"/>
+<line x1="3750" y1="2100" x2="3750" y2="2320" stroke="#c00" stroke-width="3" stroke-dasharray="10,6"/>
+
+<!-- Left vertical: 1x 1.5m -->
+<rect x="530" y="600" width="220" height="1500" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+<!-- Right vertical: 1x 1.5m -->
+<rect x="5250" y="600" width="220" height="1500" fill="url(#tp)" stroke="#444" stroke-width="6"/>
+
+<!-- Corner cubes (darker) -->
+<rect x="530" y="380" width="220" height="220" fill="#777" stroke="#333" stroke-width="6"/>
+<rect x="5250" y="380" width="220" height="220" fill="#777" stroke="#333" stroke-width="6"/>
+<rect x="530" y="2100" width="220" height="220" fill="#777" stroke="#333" stroke-width="6"/>
+<rect x="5250" y="2100" width="220" height="220" fill="#777" stroke="#333" stroke-width="6"/>
+<!-- cube labels -->
+<text x="640" y="505" text-anchor="middle" fill="#fff" font-size="70" font-weight="bold">C</text>
+<text x="5360" y="505" text-anchor="middle" fill="#fff" font-size="70" font-weight="bold">C</text>
+<text x="640" y="2225" text-anchor="middle" fill="#fff" font-size="70" font-weight="bold">C</text>
+<text x="5360" y="2225" text-anchor="middle" fill="#fff" font-size="70" font-weight="bold">C</text>
+
+<!-- Base plates (circles) -->
+<circle cx="640" cy="490" r="180" fill="none" stroke="#555" stroke-width="5"/>
+<circle cx="5360" cy="490" r="180" fill="none" stroke="#555" stroke-width="5"/>
+<circle cx="640" cy="2210" r="180" fill="none" stroke="#555" stroke-width="5"/>
+<circle cx="5360" cy="2210" r="180" fill="none" stroke="#555" stroke-width="5"/>
+
+<!-- ===== Piece labels on plan ===== -->
+<!-- Top pieces -->
+<text x="1500" y="350" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<text x="3000" y="350" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<text x="4500" y="350" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<!-- Bottom pieces -->
+<text x="1500" y="2380" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<text x="3000" y="2380" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<text x="4500" y="2380" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<!-- Left piece -->
+<text transform="translate(500,1350) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<!-- Right piece -->
+<text transform="translate(5500,1350) rotate(90)" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+
+<!-- ===== Dimension Lines ===== -->
+<!-- Overall width 6,000 (top row 1) -->
+<line x1="0" y1="0" x2="0" y2="-650" stroke="#06c" stroke-width="2"/>
+<line x1="6000" y1="0" x2="6000" y2="-650" stroke="#06c" stroke-width="2"/>
+<line x1="0" y1="-620" x2="6000" y2="-620" stroke="#06c" stroke-width="4" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text x="3000" y="-670" text-anchor="middle" fill="#06c" font-size="130" font-weight="bold">6,000</text>
+
+<!-- Offset + truss span breakdown (top row 2) -->
+<!-- Left offset 530 -->
+<line x1="530" y1="0" x2="530" y2="-380" stroke="#c00" stroke-width="2"/>
+<line x1="0" y1="-350" x2="530" y2="-350" stroke="#c00" stroke-width="3" marker-start="url(#p-ar)" marker-end="url(#p-ar)"/>
+<text x="265" y="-390" text-anchor="middle" fill="#c00" font-size="100">530</text>
+<!-- Truss span 4,940 -->
+<line x1="5470" y1="0" x2="5470" y2="-380" stroke="#c00" stroke-width="2"/>
+<line x1="530" y1="-350" x2="5470" y2="-350" stroke="#c00" stroke-width="3" marker-start="url(#p-ar)" marker-end="url(#p-ar)"/>
+<text x="3000" y="-390" text-anchor="middle" fill="#c00" font-size="100">4,940</text>
+<!-- Right offset 530 -->
+<line x1="5470" y1="-350" x2="6000" y2="-350" stroke="#c00" stroke-width="3" marker-start="url(#p-ar)" marker-end="url(#p-ar)"/>
+<text x="5735" y="-390" text-anchor="middle" fill="#c00" font-size="100">530</text>
+
+<!-- Piece breakdown (top row 3) -->
+<line x1="750" y1="380" x2="750" y2="-120" stroke="#888" stroke-width="1.5" stroke-dasharray="8,8"/>
+<line x1="5250" y1="380" x2="5250" y2="-120" stroke="#888" stroke-width="1.5" stroke-dasharray="8,8"/>
+<line x1="530" y1="-90" x2="750" y2="-90" stroke="#888" stroke-width="2" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text x="640" y="-110" text-anchor="middle" fill="#888" font-size="75">220</text>
+<line x1="5250" y1="-90" x2="5470" y2="-90" stroke="#888" stroke-width="2" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text x="5360" y="-110" text-anchor="middle" fill="#888" font-size="75">220</text>
+
+<!-- Overall depth 2,700 (left) -->
+<line x1="0" y1="0" x2="-500" y2="0" stroke="#06c" stroke-width="2"/>
+<line x1="0" y1="2700" x2="-500" y2="2700" stroke="#06c" stroke-width="2"/>
+<line x1="-470" y1="0" x2="-470" y2="2700" stroke="#06c" stroke-width="4" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text transform="translate(-520,1350) rotate(-90)" text-anchor="middle" fill="#06c" font-size="130" font-weight="bold">2,700</text>
+
+<!-- Short side breakdown (right) -->
+<line x1="6000" y1="380" x2="6800" y2="380" stroke="#c00" stroke-width="2"/>
+<line x1="6000" y1="2320" x2="6800" y2="2320" stroke="#c00" stroke-width="2"/>
+<!-- Top offset 380 -->
+<line x1="6000" y1="0" x2="6600" y2="0" stroke="#c00" stroke-width="2"/>
+<line x1="6550" y1="0" x2="6550" y2="380" stroke="#c00" stroke-width="3" marker-start="url(#p-ar)" marker-end="url(#p-ar)"/>
+<text x="6600" y="210" fill="#c00" font-size="100">380</text>
+<!-- Truss short span 1,940 -->
+<line x1="6550" y1="380" x2="6550" y2="2320" stroke="#c00" stroke-width="3" marker-start="url(#p-ar)" marker-end="url(#p-ar)"/>
+<text x="6600" y="1380" fill="#c00" font-size="100">1,940</text>
+<!-- Bottom offset 380 -->
+<line x1="6000" y1="2700" x2="6600" y2="2700" stroke="#c00" stroke-width="2"/>
+<line x1="6550" y1="2320" x2="6550" y2="2700" stroke="#c00" stroke-width="3" marker-start="url(#p-ar)" marker-end="url(#p-ar)"/>
+<text x="6600" y="2530" fill="#c00" font-size="100">380</text>
+
+<!-- Short side piece breakdown (far right) -->
+<line x1="6000" y1="600" x2="7200" y2="600" stroke="#888" stroke-width="1.5" stroke-dasharray="8,8"/>
+<line x1="6000" y1="2100" x2="7200" y2="2100" stroke="#888" stroke-width="1.5" stroke-dasharray="8,8"/>
+<line x1="7100" y1="380" x2="7100" y2="600" stroke="#888" stroke-width="2" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text x="7150" y="510" fill="#888" font-size="75">220</text>
+<line x1="7100" y1="600" x2="7100" y2="2100" stroke="#888" stroke-width="2" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text x="7150" y="1380" fill="#888" font-size="75">1,500</text>
+<line x1="7100" y1="2100" x2="7100" y2="2320" stroke="#888" stroke-width="2" marker-start="url(#p-ae)" marker-end="url(#p-ae)"/>
+<text x="7150" y="2230" fill="#888" font-size="75">220</text>
+
+<!-- Approach arrow -->
+<line x1="3000" y1="3400" x2="3000" y2="2900" stroke="#c00" stroke-width="8" marker-end="url(#p-ar)"/>
+<text x="3000" y="3600" text-anchor="middle" fill="#c00" font-size="140" font-weight="bold" font-style="italic">Approach</text>
+
+<!-- Legend -->
+<rect x="-650" y="3100" width="180" height="120" fill="url(#tp)" stroke="#444" stroke-width="4"/>
+<text x="-440" y="3185" fill="#333" font-size="80">トラス部材（1.5m / 1.0m）</text>
+<rect x="-650" y="3300" width="180" height="120" fill="#777" stroke="#333" stroke-width="4"/>
+<text x="-440" y="3385" fill="#333" font-size="80">連結キューブ (C)</text>
+<circle cx="-560" cy="3520" r="70" fill="none" stroke="#555" stroke-width="4"/>
+<text x="-440" y="3545" fill="#333" font-size="80">脚部底板</text>
+<rect x="-650" y="3650" width="180" height="120" fill="#fff8e1" stroke="#996600" stroke-width="4"/>
+<text x="-440" y="3735" fill="#333" font-size="80">展示台（×4台）</text>
+<rect x="-650" y="3850" width="180" height="120" fill="#b3d4fc" stroke="#336" stroke-width="4"/>
+<text x="-440" y="3935" fill="#333" font-size="80">展示壁（×8枚: 2枚×4組）</text>
+
+<!-- Scale note -->
+<text x="3000" y="4200" text-anchor="middle" fill="#666" font-size="90">平面図 ｜ 小間ライン内側 約50cm にトラス設置 ｜ 展示台4台（展示壁2枚に1台）</text>
+</svg>
+</div>
+</div>
+
+<!-- ==================== 立面図 ==================== -->
+<div class="section">
+<div class="section-title">立面図 (Elevations)</div>
+<div class="elev-row">
+
+<!-- Front Elevation -->
+<div>
+<p style="text-align:center;font-size:13px;font-weight:bold;margin-bottom:8px">正面図 - 長辺方向 (Front Elevation)</p>
+<div class="svg-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-700 -500 6600 3800" style="max-width:700px;width:100%">
+<defs>
+  <marker id="f-ae" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="10" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6z" fill="#06c"/></marker>
+  <marker id="f-ar" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="10" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6z" fill="#c00"/></marker>
+  <pattern id="ft" width="220" height="220" patternUnits="userSpaceOnUse">
+    <rect width="220" height="220" fill="#d5d5d5"/>
+    <line x1="0" y1="0" x2="220" y2="220" stroke="#999" stroke-width="5"/>
+    <line x1="220" y1="0" x2="0" y2="220" stroke="#999" stroke-width="5"/>
+  </pattern>
+</defs>
+
+<!-- Ground line -->
+<line x1="-200" y1="2750" x2="5140" y2="2750" stroke="#333" stroke-width="6"/>
+<line x1="-200" y1="2755" x2="5140" y2="2755" stroke="#333" stroke-width="2"/>
+
+<!-- Left pillar -->
+<rect x="0" y="1220" width="220" height="1500" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<rect x="0" y="220" width="220" height="1000" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<!-- pillar joint line -->
+<line x1="0" y1="1220" x2="220" y2="1220" stroke="#c00" stroke-width="3" stroke-dasharray="8,5"/>
+
+<!-- Right pillar -->
+<rect x="4720" y="1220" width="220" height="1500" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<rect x="4720" y="220" width="220" height="1000" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<line x1="4720" y1="1220" x2="4940" y2="1220" stroke="#c00" stroke-width="3" stroke-dasharray="8,5"/>
+
+<!-- Corner cubes -->
+<rect x="0" y="0" width="220" height="220" fill="#777" stroke="#333" stroke-width="5"/>
+<rect x="4720" y="0" width="220" height="220" fill="#777" stroke="#333" stroke-width="5"/>
+
+<!-- Horizontal truss: 3x 1.5m -->
+<rect x="220" y="0" width="1500" height="220" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<rect x="1720" y="0" width="1500" height="220" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<rect x="3220" y="0" width="1500" height="220" fill="url(#ft)" stroke="#444" stroke-width="5"/>
+<!-- horizontal joint lines -->
+<line x1="1720" y1="0" x2="1720" y2="220" stroke="#c00" stroke-width="3" stroke-dasharray="8,5"/>
+<line x1="3220" y1="0" x2="3220" y2="220" stroke="#c00" stroke-width="3" stroke-dasharray="8,5"/>
+
+<!-- Base plates -->
+<rect x="-80" y="2720" width="380" height="30" fill="#aaa" stroke="#444" stroke-width="3" rx="3"/>
+<rect x="4640" y="2720" width="380" height="30" fill="#aaa" stroke="#444" stroke-width="3" rx="3"/>
+
+<!-- ===== Piece labels ===== -->
+<!-- Horizontal pieces -->
+<text x="970" y="130" text-anchor="middle" fill="#06c" font-size="100">1,500</text>
+<text x="2470" y="130" text-anchor="middle" fill="#06c" font-size="100">1,500</text>
+<text x="3970" y="130" text-anchor="middle" fill="#06c" font-size="100">1,500</text>
+<!-- Left pillar pieces -->
+<text transform="translate(130,720) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,000</text>
+<text transform="translate(130,1970) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<!-- Right pillar pieces -->
+<text transform="translate(4850,720) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,000</text>
+<text transform="translate(4850,1970) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<!-- Cube labels -->
+<text x="110" y="130" text-anchor="middle" fill="#fff" font-size="80" font-weight="bold">C</text>
+<text x="4830" y="130" text-anchor="middle" fill="#fff" font-size="80" font-weight="bold">C</text>
+
+<!-- ===== Dimensions ===== -->
+<!-- Overall width 4,940 (top) -->
+<line x1="0" y1="0" x2="0" y2="-350" stroke="#06c" stroke-width="2"/>
+<line x1="4940" y1="0" x2="4940" y2="-350" stroke="#06c" stroke-width="2"/>
+<line x1="0" y1="-300" x2="4940" y2="-300" stroke="#06c" stroke-width="3" marker-start="url(#f-ae)" marker-end="url(#f-ae)"/>
+<text x="2470" y="-340" text-anchor="middle" fill="#06c" font-size="110" font-weight="bold">4,940</text>
+
+<!-- Overall height 2,720 (right) -->
+<line x1="4940" y1="0" x2="5600" y2="0" stroke="#c00" stroke-width="2"/>
+<line x1="4940" y1="2720" x2="5600" y2="2720" stroke="#c00" stroke-width="2"/>
+<line x1="5500" y1="0" x2="5500" y2="2720" stroke="#c00" stroke-width="3" marker-start="url(#f-ar)" marker-end="url(#f-ar)"/>
+<text x="5550" y="1400" fill="#c00" font-size="110" font-weight="bold">2,720</text>
+
+<!-- Height breakdown (far right) -->
+<line x1="4940" y1="220" x2="5200" y2="220" stroke="#888" stroke-width="1.5" stroke-dasharray="6,4"/>
+<line x1="4940" y1="1220" x2="5200" y2="1220" stroke="#888" stroke-width="1.5" stroke-dasharray="6,4"/>
+<!-- cube 220 -->
+<line x1="5100" y1="0" x2="5100" y2="220" stroke="#888" stroke-width="2" marker-start="url(#f-ae)" marker-end="url(#f-ae)"/>
+<text x="5130" y="140" fill="#888" font-size="75">220</text>
+<!-- 1,000 -->
+<line x1="5100" y1="220" x2="5100" y2="1220" stroke="#888" stroke-width="2" marker-start="url(#f-ae)" marker-end="url(#f-ae)"/>
+<text x="5130" y="750" fill="#888" font-size="75">1,000</text>
+<!-- 1,500 -->
+<line x1="5100" y1="1220" x2="5100" y2="2720" stroke="#888" stroke-width="2" marker-start="url(#f-ae)" marker-end="url(#f-ae)"/>
+<text x="5130" y="2000" fill="#888" font-size="75">1,500</text>
+
+<!-- Ground label -->
+<text x="2470" y="2850" text-anchor="middle" fill="#666" font-size="80">GL (床面)</text>
+
+<!-- Part number annotations -->
+<text x="-100" y="1970" fill="#888" font-size="70">#1119</text>
+<text x="-100" y="720" fill="#888" font-size="70">#1118</text>
+<text x="-100" y="130" fill="#888" font-size="70">#1120</text>
+<text x="-150" y="2770" fill="#888" font-size="70">#1121</text>
+</svg>
+</div>
+</div>
+
+<!-- Side Elevation -->
+<div>
+<p style="text-align:center;font-size:13px;font-weight:bold;margin-bottom:8px">側面図 - 短辺方向 (Side Elevation)</p>
+<div class="svg-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-700 -500 3700 3800" style="max-width:380px;width:100%">
+<defs>
+  <marker id="s-ae" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="10" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6z" fill="#06c"/></marker>
+  <marker id="s-ar" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="10" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6z" fill="#c00"/></marker>
+  <pattern id="st" width="220" height="220" patternUnits="userSpaceOnUse">
+    <rect width="220" height="220" fill="#d5d5d5"/>
+    <line x1="0" y1="0" x2="220" y2="220" stroke="#999" stroke-width="5"/>
+    <line x1="220" y1="0" x2="0" y2="220" stroke="#999" stroke-width="5"/>
+  </pattern>
+</defs>
+
+<!-- Ground line -->
+<line x1="-200" y1="2750" x2="2200" y2="2750" stroke="#333" stroke-width="6"/>
+<line x1="-200" y1="2755" x2="2200" y2="2755" stroke="#333" stroke-width="2"/>
+
+<!-- Left pillar -->
+<rect x="0" y="1220" width="220" height="1500" fill="url(#st)" stroke="#444" stroke-width="5"/>
+<rect x="0" y="220" width="220" height="1000" fill="url(#st)" stroke="#444" stroke-width="5"/>
+<line x1="0" y1="1220" x2="220" y2="1220" stroke="#c00" stroke-width="3" stroke-dasharray="8,5"/>
+
+<!-- Right pillar -->
+<rect x="1720" y="1220" width="220" height="1500" fill="url(#st)" stroke="#444" stroke-width="5"/>
+<rect x="1720" y="220" width="220" height="1000" fill="url(#st)" stroke="#444" stroke-width="5"/>
+<line x1="1720" y1="1220" x2="1940" y2="1220" stroke="#c00" stroke-width="3" stroke-dasharray="8,5"/>
+
+<!-- Corner cubes -->
+<rect x="0" y="0" width="220" height="220" fill="#777" stroke="#333" stroke-width="5"/>
+<rect x="1720" y="0" width="220" height="220" fill="#777" stroke="#333" stroke-width="5"/>
+
+<!-- Horizontal truss: 1x 1.5m -->
+<rect x="220" y="0" width="1500" height="220" fill="url(#st)" stroke="#444" stroke-width="5"/>
+
+<!-- Base plates -->
+<rect x="-80" y="2720" width="380" height="30" fill="#aaa" stroke="#444" stroke-width="3" rx="3"/>
+<rect x="1640" y="2720" width="380" height="30" fill="#aaa" stroke="#444" stroke-width="3" rx="3"/>
+
+<!-- Piece labels -->
+<text x="970" y="130" text-anchor="middle" fill="#06c" font-size="100">1,500</text>
+<text transform="translate(130,720) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,000</text>
+<text transform="translate(130,1970) rotate(-90)" text-anchor="middle" fill="#06c" font-size="90">1,500</text>
+<text x="110" y="130" text-anchor="middle" fill="#fff" font-size="80" font-weight="bold">C</text>
+<text x="1830" y="130" text-anchor="middle" fill="#fff" font-size="80" font-weight="bold">C</text>
+
+<!-- Dimensions -->
+<!-- Overall width 1,940 -->
+<line x1="0" y1="0" x2="0" y2="-350" stroke="#06c" stroke-width="2"/>
+<line x1="1940" y1="0" x2="1940" y2="-350" stroke="#06c" stroke-width="2"/>
+<line x1="0" y1="-300" x2="1940" y2="-300" stroke="#06c" stroke-width="3" marker-start="url(#s-ae)" marker-end="url(#s-ae)"/>
+<text x="970" y="-340" text-anchor="middle" fill="#06c" font-size="110" font-weight="bold">1,940</text>
+
+<!-- Overall height 2,720 -->
+<line x1="1940" y1="0" x2="2600" y2="0" stroke="#c00" stroke-width="2"/>
+<line x1="1940" y1="2720" x2="2600" y2="2720" stroke="#c00" stroke-width="2"/>
+<line x1="2500" y1="0" x2="2500" y2="2720" stroke="#c00" stroke-width="3" marker-start="url(#s-ar)" marker-end="url(#s-ar)"/>
+<text x="2550" y="1400" fill="#c00" font-size="110" font-weight="bold">2,720</text>
+
+<!-- Ground label -->
+<text x="970" y="2850" text-anchor="middle" fill="#666" font-size="80">GL (床面)</text>
+</svg>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ==================== 部材リスト ==================== -->
+<div class="section">
+<div class="section-title">使用部材リスト (Parts List)</div>
+<table>
+<thead>
+<tr><th>品番</th><th>品名</th><th>仕様</th><th>用途</th><th>使用数</th><th>保有数</th><th>残数</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td>1119</td>
+  <td>ピン型黒トラス220角（直線1.5m）</td>
+  <td>35mm径・22cm幅</td>
+  <td>上部フレーム8本 + 支柱4本</td>
+  <td><strong>12</strong></td>
+  <td>24</td>
+  <td>12</td>
+</tr>
+<tr>
+  <td>1118</td>
+  <td>ピン型黒トラス220角（直線1.0m）</td>
+  <td>35mm径・22cm幅</td>
+  <td>支柱上部4本</td>
+  <td><strong>4</strong></td>
+  <td>11</td>
+  <td>7</td>
+</tr>
+<tr>
+  <td>1120</td>
+  <td>ピン型黒トラス220角（連結キューブ0.2m）</td>
+  <td>35mm径・22cm幅</td>
+  <td>四隅コーナー接続</td>
+  <td><strong>4</strong></td>
+  <td>10</td>
+  <td>6</td>
+</tr>
+<tr>
+  <td>1121</td>
+  <td>脚部底板（ピン型黒トラス220角用）</td>
+  <td>-</td>
+  <td>支柱脚元固定</td>
+  <td><strong>4</strong></td>
+  <td>10</td>
+  <td>6</td>
+</tr>
+<tr>
+  <td>2150</td>
+  <td>ピン型黒トラス220角用 ボルトセット</td>
+  <td>2155金具用・銀</td>
+  <td>各接続部</td>
+  <td><strong>適宜</strong></td>
+  <td>40</td>
+  <td>-</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- ==================== 構成詳細 ==================== -->
+<div class="notes">
+<h3>構成詳細</h3>
+<ul>
+  <li><strong>上部フレーム（長辺×2）:</strong> キューブ(220) + 1.5m×3本 + キューブ(220) = 4,940mm → 小間端から<strong>530mm</strong>内側</li>
+  <li><strong>上部フレーム（短辺×2）:</strong> キューブ(220) + 1.5m×1本 + キューブ(220) = 1,940mm → 小間端から<strong>380mm</strong>内側</li>
+  <li><strong>支柱（×4本）:</strong> 底板 → 1.5m(#1119) → 1.0m(#1118) → キューブ(#1120) = 高さ<strong>2,720mm</strong></li>
+  <li><strong>キューブ共有:</strong> 各コーナーのキューブは支柱・長辺・短辺の3方向を接続（計4個）</li>
+  <li><strong>赤破線:</strong> トラス部材の継ぎ目位置を示す</li>
+  <li><strong>展示台（×4台）:</strong> トラスフレーム内側、奥壁側に均等配置（各台900mm幅 × 450mm奥行）</li>
+  <li><strong>展示壁（×8枚）:</strong> 展示台1台あたり2枚、奥側トラス背面に設置（各壁430mm幅）</li>
+</ul>
+</div>
+
+<div class="notes">
+<h3>注意事項</h3>
+<ul>
+  <li>支柱高さは <strong>1.5m + 1.0m = 2.5m</strong>（キューブ含み総高2,720mm）で設計。会場の高さ制限に応じて調整可能。</li>
+  <li>3.0m支柱が必要な場合は 1.5m×2本構成（#1119を追加4本使用、合計16本/保有24本）に変更可能。</li>
+  <li>参考図面の元ブース（5,940×2,970）をベースに、6,000×2,700ブースに最適化しています。</li>
+  <li>展示台・展示壁のサイズ・位置は仮配置です。実寸に合わせて調整してください。</li>
+  <li>ウェイト等の固定方法は会場規定に従ってください。</li>
+</ul>
+</div>
+
+</body>
+</html>
