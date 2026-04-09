@@ -1,18 +1,16 @@
 /**
  * 車両スケジュール 詳細シート
  *
- * 議事録の要件:
  * - 左側に時間帯（5:00〜25:00、1時間単位）
  * - 車両列: デュトロ、キャラバン、レンタルトラック等
  * - 日付入力時に自動生成
- * - 案件名・行先・ドライバー情報を表示
- * - 車両の空き状況が一目でわかる
+ * - バッチ処理で高速化
  */
 
 // ===== 定数 =====
 var SCHEDULE_PREFIX = '運送計画_';
-var START_HOUR = 5;   // 5:00開始
-var END_HOUR = 25;    // 25:00（翌1:00）まで
+var START_HOUR = 5;
+var END_HOUR = 25;
 var TIME_SLOTS = END_HOUR - START_HOUR + 1; // 21スロット
 
 /**
@@ -24,278 +22,207 @@ function createDailyScheduleSheet(targetDate) {
   var displayDate = Utilities.formatDate(targetDate, 'Asia/Tokyo', 'M月d日');
   var sheetName = SCHEDULE_PREFIX + dateStr;
 
-  // 既存シートがあれば削除して再作成
   var existingSheet = ss.getSheetByName(sheetName);
   if (existingSheet) {
     ss.deleteSheet(existingSheet);
   }
 
   var sheet = ss.insertSheet(sheetName);
+  var numVehicles = VEHICLE_TYPES.length;
+  var numCols = numVehicles + 1;
 
-  // ----- ヘッダーエリア（1〜3行目） -----
-  // タイトル行
-  sheet.getRange(1, 1).setValue('運送計画 - ' + displayDate);
-  sheet.getRange(1, 1, 1, VEHICLE_TYPES.length + 1).merge();
-  sheet.getRange(1, 1)
-    .setFontSize(14)
-    .setFontWeight('bold')
-    .setBackground('#1c4587')
-    .setFontColor('#ffffff')
-    .setHorizontalAlignment('center');
+  // ===== 全データを配列で構築 =====
+  var totalRows = 4 + TIME_SLOTS; // ヘッダー4行 + 時間スロット
+  var values = [];
+  var bgs = [];
+  var colors = [];
+  var weights = [];
+  var aligns = [];
 
-  // ドライバー情報行
-  sheet.getRange(2, 1).setValue('ドライバー');
-  sheet.getRange(2, 1)
-    .setFontWeight('bold')
-    .setBackground('#cfe2f3')
-    .setHorizontalAlignment('center');
-
-  // アサイン状況行
-  sheet.getRange(3, 1).setValue('アサイン状況');
-  sheet.getRange(3, 1)
-    .setFontWeight('bold')
-    .setBackground('#cfe2f3')
-    .setHorizontalAlignment('center');
-
-  // 車両ヘッダー（2〜3行目のB列以降）
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    var col = v + 2;
-    sheet.getRange(2, col).setValue('');  // ドライバー名入力欄
-    sheet.getRange(3, col).setValue('');  // アサイン状況入力欄
-    sheet.getRange(2, col).setBackground('#ffffff');
-    sheet.getRange(3, col).setBackground('#ffffff');
+  // 1行目: タイトル
+  var row1 = ['運送計画 - ' + displayDate];
+  var bg1 = ['#1c4587'];
+  var fc1 = ['#ffffff'];
+  var fw1 = ['bold'];
+  var al1 = ['center'];
+  for (var i = 1; i < numCols; i++) {
+    row1.push('');
+    bg1.push('#1c4587');
+    fc1.push('#ffffff');
+    fw1.push('bold');
+    al1.push('center');
   }
+  values.push(row1);
+  bgs.push(bg1);
+  colors.push(fc1);
+  weights.push(fw1);
+  aligns.push(al1);
 
-  // ----- 車両名ヘッダー（4行目） -----
-  sheet.getRange(4, 1).setValue('時間');
-  sheet.getRange(4, 1)
-    .setFontWeight('bold')
-    .setBackground('#4a86c8')
-    .setFontColor('#ffffff')
-    .setHorizontalAlignment('center');
-
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    var col = v + 2;
-    sheet.getRange(4, col).setValue(VEHICLE_TYPES[v]);
-    sheet.getRange(4, col)
-      .setFontWeight('bold')
-      .setBackground('#4a86c8')
-      .setFontColor('#ffffff')
-      .setHorizontalAlignment('center');
+  // 2行目: ドライバー
+  var row2 = ['ドライバー'];
+  var bg2 = ['#cfe2f3'];
+  for (var i = 1; i < numCols; i++) {
+    row2.push('');
+    bg2.push('#ffffff');
   }
+  values.push(row2);
+  bgs.push(bg2);
+  colors.push(new Array(numCols).fill('#000000'));
+  weights.push(['bold'].concat(new Array(numVehicles).fill('normal')));
+  aligns.push(['center'].concat(new Array(numVehicles).fill('center')));
 
-  // ----- 時間スロット（5行目〜） -----
+  // 3行目: アサイン状況
+  var row3 = ['アサイン状況'];
+  var bg3 = ['#cfe2f3'];
+  for (var i = 1; i < numCols; i++) {
+    row3.push('');
+    bg3.push('#ffffff');
+  }
+  values.push(row3);
+  bgs.push(bg3);
+  colors.push(new Array(numCols).fill('#000000'));
+  weights.push(['bold'].concat(new Array(numVehicles).fill('normal')));
+  aligns.push(['center'].concat(new Array(numVehicles).fill('center')));
+
+  // 4行目: 車両ヘッダー
+  var row4 = ['時間'];
+  var bg4 = ['#4a86c8'];
+  var fc4 = ['#ffffff'];
+  for (var v = 0; v < numVehicles; v++) {
+    row4.push(VEHICLE_TYPES[v]);
+    bg4.push('#4a86c8');
+    fc4.push('#ffffff');
+  }
+  values.push(row4);
+  bgs.push(bg4);
+  colors.push(fc4);
+  weights.push(new Array(numCols).fill('bold'));
+  aligns.push(new Array(numCols).fill('center'));
+
+  // 5行目〜: 時間スロット
   for (var h = 0; h < TIME_SLOTS; h++) {
     var hour = START_HOUR + h;
     var displayHour = hour < 24 ? hour : hour - 24;
     var timeLabel = ('0' + displayHour).slice(-2) + ':00';
-    if (hour >= 24) {
-      timeLabel = timeLabel + '(翌)';
+    if (hour >= 24) timeLabel += '(翌)';
+
+    var rowVal = [timeLabel];
+    var rowBg = ['#e8f0fe'];
+    for (var v = 0; v < numVehicles; v++) {
+      rowVal.push('');
+      rowBg.push((h % 2 === 0) ? '#ffffff' : '#f8f9fa');
     }
-    var row = h + 5;
+    values.push(rowVal);
+    bgs.push(rowBg);
+    colors.push(new Array(numCols).fill('#000000'));
+    weights.push(['bold'].concat(new Array(numVehicles).fill('normal')));
+    aligns.push(['center'].concat(new Array(numVehicles).fill('middle')));
+  }
 
-    sheet.getRange(row, 1).setValue(timeLabel);
-    sheet.getRange(row, 1)
-      .setFontWeight('bold')
-      .setBackground('#e8f0fe')
-      .setHorizontalAlignment('center');
+  // ===== 概要データを配列に反映 =====
+  var dayData = getDataByDate(targetDate);
+  if (dayData.length > 0) {
+    var vehicleData = {};
+    for (var i = 0; i < dayData.length; i++) {
+      var v = dayData[i].vehicle;
+      if (!vehicleData[v]) vehicleData[v] = [];
+      vehicleData[v].push(dayData[i]);
+    }
 
-    // 各車両列に空セルを用意（背景色を交互に）
-    for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-      var col = v + 2;
-      var bgColor = (h % 2 === 0) ? '#ffffff' : '#f8f9fa';
-      sheet.getRange(row, col).setBackground(bgColor);
+    for (var v = 0; v < numVehicles; v++) {
+      var vehicleName = VEHICLE_TYPES[v];
+      var col = v + 1; // 配列インデックス（0始まり）
+      var entries = vehicleData[vehicleName];
+      if (!entries || entries.length === 0) continue;
+
+      // ドライバー・アサイン状況
+      var drivers = [];
+      var worstStatus = 'アサイン済み';
+      for (var e = 0; e < entries.length; e++) {
+        if (entries[e].driver && drivers.indexOf(entries[e].driver) === -1) {
+          drivers.push(entries[e].driver);
+        }
+        var st = entries[e].assignStatus;
+        if (st === '未手配') worstStatus = '未手配';
+        else if (st === '手配中' && worstStatus !== '未手配') worstStatus = '手配中';
+      }
+      if (drivers.length > 0) values[1][col] = drivers.join(', ');
+      if (worstStatus) values[2][col] = worstStatus;
+
+      // 時間スロットに案件を反映
+      for (var e = 0; e < entries.length; e++) {
+        var entry = entries[e];
+        var depTime = parseTime(entry.departureTime);
+        var arrTime = parseTime(entry.arrivalTime);
+        if (depTime === null || arrTime === null) continue;
+
+        var startSlot = Math.max(depTime - START_HOUR, 0);
+        var endSlot = Math.min(arrTime - START_HOUR, TIME_SLOTS - 1);
+
+        var cellText = entry.projectName;
+        if (entry.departure && entry.destination) {
+          cellText += '\n' + entry.departure + ' → ' + entry.destination;
+        }
+
+        for (var slot = startSlot; slot <= endSlot; slot++) {
+          var rowIdx = 4 + slot; // 配列インデックス
+          var existing = values[rowIdx][col];
+          if (existing) {
+            values[rowIdx][col] = existing + '\n---\n' + cellText;
+          } else {
+            values[rowIdx][col] = cellText;
+          }
+          bgs[rowIdx][col] = '#d9e2f3';
+        }
+      }
     }
   }
 
-  // ----- 概要シートのデータを反映 -----
-  var dayData = getDataByDate(targetDate);
-  populateScheduleFromData(sheet, dayData);
+  // ===== 一括書き込み =====
+  var fullRange = sheet.getRange(1, 1, totalRows, numCols);
+  fullRange.setValues(values);
+  fullRange.setBackgrounds(bgs);
+  fullRange.setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+  fullRange.setVerticalAlignment('middle');
+  fullRange.setFontSize(9);
 
-  // ----- 書式設定 -----
-  // 列幅
+  // タイトル行マージ・フォントサイズ
+  sheet.getRange(1, 1, 1, numCols).merge();
+  sheet.getRange(1, 1).setFontSize(14);
+
+  // 罫線
+  sheet.getRange(4, 1, TIME_SLOTS + 1, numCols)
+    .setBorder(true, true, true, true, true, true, '#b7b7b7', SpreadsheetApp.BorderStyle.SOLID);
+
+  // 列幅・行高さ
   sheet.setColumnWidth(1, 90);
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
+  for (var v = 0; v < numVehicles; v++) {
     sheet.setColumnWidth(v + 2, 200);
   }
 
-  // 行の高さ
-  for (var r = 5; r <= 5 + TIME_SLOTS - 1; r++) {
-    sheet.setRowHeight(r, 40);
-  }
-
-  // 罫線
-  var dataRange = sheet.getRange(4, 1, TIME_SLOTS + 1, VEHICLE_TYPES.length + 1);
-  dataRange.setBorder(true, true, true, true, true, true,
-    '#b7b7b7', SpreadsheetApp.BorderStyle.SOLID);
-
-  // ヘッダーエリア罫線
-  var headerRange = sheet.getRange(2, 1, 2, VEHICLE_TYPES.length + 1);
-  headerRange.setBorder(true, true, true, true, true, true,
-    '#b7b7b7', SpreadsheetApp.BorderStyle.SOLID);
-
-  // アサイン状況のプルダウン
-  var assignRule = SpreadsheetApp.newDataValidation()
-    .requireValueInList(ASSIGN_STATUS_OPTIONS, true)
-    .setAllowInvalid(false)
-    .build();
-  sheet.getRange(3, 2, 1, VEHICLE_TYPES.length).setDataValidation(assignRule);
-
-  // 凡例エリア（右端）
-  addLegend(sheet);
-
-  // フリーズ（時間列固定）
+  // フリーズ
   sheet.setFrozenColumns(1);
   sheet.setFrozenRows(4);
 
+  SpreadsheetApp.flush();
   return sheet;
 }
 
 /**
- * 概要シートのデータを詳細スケジュールに反映
- */
-function populateScheduleFromData(sheet, dayData) {
-  if (!dayData || dayData.length === 0) return;
-
-  // 車両ごとにデータをグループ化
-  var vehicleData = {};
-  for (var i = 0; i < dayData.length; i++) {
-    var entry = dayData[i];
-    var vehicle = entry.vehicle;
-    if (!vehicleData[vehicle]) {
-      vehicleData[vehicle] = [];
-    }
-    vehicleData[vehicle].push(entry);
-  }
-
-  // 各車両の情報を反映
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    var vehicleName = VEHICLE_TYPES[v];
-    var col = v + 2;
-    var entries = vehicleData[vehicleName];
-
-    if (!entries || entries.length === 0) continue;
-
-    // ドライバー名とアサイン状況を反映（最初のエントリから）
-    var drivers = [];
-    var statuses = [];
-    for (var e = 0; e < entries.length; e++) {
-      if (entries[e].driver && drivers.indexOf(entries[e].driver) === -1) {
-        drivers.push(entries[e].driver);
-      }
-      if (entries[e].assignStatus && statuses.indexOf(entries[e].assignStatus) === -1) {
-        statuses.push(entries[e].assignStatus);
-      }
-    }
-    if (drivers.length > 0) {
-      sheet.getRange(2, col).setValue(drivers.join(', '));
-    }
-    if (statuses.length > 0) {
-      // 未手配が1つでもあれば未手配を優先表示
-      if (statuses.indexOf('未手配') >= 0) {
-        sheet.getRange(3, col).setValue('未手配');
-      } else if (statuses.indexOf('手配中') >= 0) {
-        sheet.getRange(3, col).setValue('手配中');
-      } else {
-        sheet.getRange(3, col).setValue('アサイン済み');
-      }
-    }
-
-    // 時間帯にスケジュールを反映
-    for (var e = 0; e < entries.length; e++) {
-      var entry = entries[e];
-      var depTime = parseTime(entry.departureTime);
-      var arrTime = parseTime(entry.arrivalTime);
-
-      if (depTime === null || arrTime === null) continue;
-
-      var startSlot = Math.max(depTime - START_HOUR, 0);
-      var endSlot = Math.min(arrTime - START_HOUR, TIME_SLOTS - 1);
-
-      var cellText = entry.projectName;
-      if (entry.departure && entry.destination) {
-        cellText += '\n' + entry.departure + ' → ' + entry.destination;
-      }
-
-      for (var slot = startSlot; slot <= endSlot; slot++) {
-        var row = slot + 5;
-        var existingValue = sheet.getRange(row, col).getValue();
-        if (existingValue) {
-          sheet.getRange(row, col).setValue(existingValue + '\n---\n' + cellText);
-        } else {
-          sheet.getRange(row, col).setValue(cellText);
-        }
-
-        // 使用中セルの色付け
-        sheet.getRange(row, col)
-          .setBackground('#d9e2f3')
-          .setVerticalAlignment('middle')
-          .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
-          .setFontSize(9);
-      }
-    }
-  }
-}
-
-/**
  * 時刻をパースして時間（整数）を返す
- * Date/文字列/数値に対応
  */
 function parseTime(timeValue) {
   if (timeValue === null || timeValue === undefined || timeValue === '') return null;
-
-  if (timeValue instanceof Date) {
-    return timeValue.getHours();
-  }
-
+  if (timeValue instanceof Date) return timeValue.getHours();
   if (typeof timeValue === 'string') {
     var match = timeValue.match(/(\d{1,2}):?(\d{2})?/);
-    if (match) {
-      return parseInt(match[1], 10);
-    }
+    if (match) return parseInt(match[1], 10);
   }
-
   if (typeof timeValue === 'number') {
-    if (timeValue >= 0 && timeValue < 1) {
-      return Math.floor(timeValue * 24);
-    }
-    if (timeValue >= 0 && timeValue <= 25) {
-      return Math.floor(timeValue);
-    }
+    if (timeValue >= 0 && timeValue < 1) return Math.floor(timeValue * 24);
+    if (timeValue >= 0 && timeValue <= 25) return Math.floor(timeValue);
   }
-
   return null;
-}
-
-/**
- * 凡例を追加
- */
-function addLegend(sheet) {
-  var legendCol = VEHICLE_TYPES.length + 3;
-
-  sheet.getRange(4, legendCol).setValue('【凡例】');
-  sheet.getRange(4, legendCol).setFontWeight('bold');
-
-  sheet.getRange(5, legendCol).setValue('■ 使用中');
-  sheet.getRange(5, legendCol).setBackground('#d9e2f3');
-
-  sheet.getRange(6, legendCol).setValue('□ 空き');
-  sheet.getRange(6, legendCol).setBackground('#ffffff');
-
-  sheet.getRange(7, legendCol).setValue('');
-  sheet.getRange(8, legendCol).setValue('【アサイン状況】');
-  sheet.getRange(8, legendCol).setFontWeight('bold');
-
-  sheet.getRange(9, legendCol).setValue('未手配');
-  sheet.getRange(9, legendCol).setBackground('#f4cccc').setFontColor('#cc0000');
-
-  sheet.getRange(10, legendCol).setValue('手配中');
-  sheet.getRange(10, legendCol).setBackground('#fff2cc').setFontColor('#b45f06');
-
-  sheet.getRange(11, legendCol).setValue('アサイン済み');
-  sheet.getRange(11, legendCol).setBackground('#d9ead3').setFontColor('#38761d');
-
-  sheet.setColumnWidth(legendCol, 140);
 }
 
 /**
@@ -346,7 +273,6 @@ function generateAllSchedules() {
     dates.length + '日分のスケジュールシートを生成します。よろしいですか？',
     ui.ButtonSet.YES_NO
   );
-
   if (response !== ui.Button.YES) return;
 
   for (var i = 0; i < dates.length; i++) {

@@ -2,27 +2,12 @@
  * 全体運送計画シート
  *
  * 全日程・全車両のスケジュールを1枚のシートに統合表示する。
- * 概要シートのデータから自動生成され、
- * 車両の空き状況や案件の重複が一目でわかる。
- *
- * レイアウト（日付ごとにセクションを縦に積む）:
- *   ┌────────────────────────────────────────────────┐
- *   │ ■ 4月13日（月）                                  │
- *   ├───────┬──────────┬─────────┬────────┬────────┤
- *   │ 時間   │ デュトロ   │ キャラバン │ レンタル1 │ レンタル2 │
- *   │ドライバー│          │          │         │         │
- *   │アサイン │ 未手配    │          │ 未手配   │         │
- *   ├───────┼──────────┼─────────┼────────┼────────┤
- *   │ 05:00  │          │          │         │         │
- *   │ 06:00  │ タイ人搬入 │          │         │         │
- *   │ ...    │          │          │         │         │
- *   └────────────────────────────────────────────────┘
+ * バッチ処理で高速化。
  */
 
 var CONSOLIDATED_SHEET_NAME = '全体運送計画';
-
-var USED_COLOR = '#d9e2f3';     // 使用中セルの背景色
-var CONFLICT_COLOR = '#ff8a80'; // 重複セルの背景色（赤）
+var USED_COLOR = '#d9e2f3';
+var CONFLICT_COLOR = '#ff8a80';
 
 /**
  * 全体運送計画シートを生成・更新
@@ -31,60 +16,210 @@ function createConsolidatedSchedule() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
   var existing = ss.getSheetByName(CONSOLIDATED_SHEET_NAME);
-  if (existing) {
-    ss.deleteSheet(existing);
-  }
+  if (existing) ss.deleteSheet(existing);
 
   var sheet = ss.insertSheet(CONSOLIDATED_SHEET_NAME);
 
   var dates = getUniqueDates();
   if (dates.length === 0) {
-    sheet.getRange(1, 1).setValue('概要シートにデータがありません。\nシフト表_概要に日付・案件を入力してください。');
-    sheet.getRange(1, 1).setFontSize(12).setWrap(true);
+    sheet.getRange(1, 1).setValue('概要シートにデータがありません。');
     SpreadsheetApp.getUi().alert('概要シートにデータがありません。');
     return;
   }
 
-  var numCols = VEHICLE_TYPES.length + 1;
+  var numVehicles = VEHICLE_TYPES.length;
+  var numCols = numVehicles + 1;
+
+  // ===== 全データを配列で一括構築 =====
+  var allValues = [];
+  var allBgs = [];
 
   // タイトル行
-  sheet.getRange(1, 1, 1, numCols).merge();
-  sheet.getRange(1, 1)
-    .setValue('全体運送計画')
-    .setFontSize(16)
-    .setFontWeight('bold')
-    .setBackground('#1c4587')
-    .setFontColor('#ffffff')
-    .setHorizontalAlignment('center');
-  sheet.setRowHeight(1, 40);
+  var titleRow = ['全体運送計画'];
+  var titleBg = ['#1c4587'];
+  for (var i = 1; i < numCols; i++) { titleRow.push(''); titleBg.push('#1c4587'); }
+  allValues.push(titleRow);
+  allBgs.push(titleBg);
 
-  // 更新日時
-  sheet.getRange(2, 1, 1, numCols).merge();
-  sheet.getRange(2, 1)
-    .setValue('最終更新: ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm'))
-    .setFontSize(9)
-    .setFontColor('#666666')
-    .setHorizontalAlignment('right');
+  // 更新日時行
+  var updateRow = ['最終更新: ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm')];
+  var updateBg = ['#ffffff'];
+  for (var i = 1; i < numCols; i++) { updateRow.push(''); updateBg.push('#ffffff'); }
+  allValues.push(updateRow);
+  allBgs.push(updateBg);
 
-  var currentRow = 4;
+  // 空行
+  var emptyRow = new Array(numCols).fill('');
+  var emptyBg = new Array(numCols).fill('#ffffff');
+  allValues.push(emptyRow.slice());
+  allBgs.push(emptyBg.slice());
 
-  // 各日付のセクションを生成
+  // 各日付のセクション
   for (var d = 0; d < dates.length; d++) {
-    currentRow = generateDateSection_(sheet, dates[d], currentRow);
-    currentRow += 1; // 日付間の空行
+    var date = dates[d];
+    var dateStr = Utilities.formatDate(date, 'Asia/Tokyo', 'M月d日(E)');
+    var dayData = getDataByDate(date);
+
+    // 日付ヘッダー行
+    var dateRow = ['■ ' + dateStr];
+    var dateBg = ['#073763'];
+    for (var i = 1; i < numCols; i++) { dateRow.push(''); dateBg.push('#073763'); }
+    allValues.push(dateRow);
+    allBgs.push(dateBg);
+
+    // 車両ヘッダー行
+    var vehRow = ['時間'];
+    var vehBg = ['#4a86c8'];
+    for (var v = 0; v < numVehicles; v++) {
+      vehRow.push(VEHICLE_TYPES[v]);
+      vehBg.push('#4a86c8');
+    }
+    allValues.push(vehRow);
+    allBgs.push(vehBg);
+
+    // ドライバー行
+    var drvRow = ['ドライバー'];
+    var drvBg = ['#cfe2f3'];
+    for (var v = 0; v < numVehicles; v++) { drvRow.push(''); drvBg.push('#ffffff'); }
+    allValues.push(drvRow);
+    allBgs.push(drvBg);
+
+    // アサイン行
+    var asnRow = ['アサイン'];
+    var asnBg = ['#cfe2f3'];
+    for (var v = 0; v < numVehicles; v++) { asnRow.push(''); asnBg.push('#f8f9fa'); }
+    allValues.push(asnRow);
+    allBgs.push(asnBg);
+
+    // 車両データをグループ化
+    var vehicleData = {};
+    for (var i = 0; i < dayData.length; i++) {
+      var veh = dayData[i].vehicle;
+      if (!vehicleData[veh]) vehicleData[veh] = [];
+      vehicleData[veh].push(dayData[i]);
+    }
+
+    // ドライバー・アサイン情報を反映（配列の末尾4行前のdrvRow, asnRow）
+    var drvRowIdx = allValues.length - 2;
+    var asnRowIdx = allValues.length - 1;
+    for (var v = 0; v < numVehicles; v++) {
+      var entries = vehicleData[VEHICLE_TYPES[v]];
+      if (!entries || entries.length === 0) continue;
+
+      var drivers = [];
+      var worstStatus = 'アサイン済み';
+      for (var e = 0; e < entries.length; e++) {
+        if (entries[e].driver && drivers.indexOf(entries[e].driver) === -1)
+          drivers.push(entries[e].driver);
+        var st = entries[e].assignStatus;
+        if (st === '未手配') worstStatus = '未手配';
+        else if (st === '手配中' && worstStatus !== '未手配') worstStatus = '手配中';
+      }
+      if (drivers.length > 0) allValues[drvRowIdx][v + 1] = drivers.join(', ');
+      allValues[asnRowIdx][v + 1] = worstStatus;
+
+      if (worstStatus === '未手配') allBgs[asnRowIdx][v + 1] = '#f4cccc';
+      else if (worstStatus === '手配中') allBgs[asnRowIdx][v + 1] = '#fff2cc';
+      else allBgs[asnRowIdx][v + 1] = '#d9ead3';
+    }
+
+    // 時間スロット行
+    var timeStartIdx = allValues.length;
+    for (var h = 0; h < TIME_SLOTS; h++) {
+      var hour = START_HOUR + h;
+      var displayHour = hour < 24 ? hour : hour - 24;
+      var timeLabel = ('0' + displayHour).slice(-2) + ':00';
+      if (hour >= 24) timeLabel += '(翌)';
+
+      var tRow = [timeLabel];
+      var tBg = ['#e8f0fe'];
+      for (var v = 0; v < numVehicles; v++) {
+        tRow.push('');
+        tBg.push((h % 2 === 0) ? '#ffffff' : '#f8f9fa');
+      }
+      allValues.push(tRow);
+      allBgs.push(tBg);
+    }
+
+    // 時間スロットにデータを反映
+    for (var v = 0; v < numVehicles; v++) {
+      var entries = vehicleData[VEHICLE_TYPES[v]];
+      if (!entries || entries.length === 0) continue;
+
+      for (var e = 0; e < entries.length; e++) {
+        var entry = entries[e];
+        var depHour = parseTimeValue_(entry.departureTime);
+        var arrHour = parseTimeValue_(entry.arrivalTime);
+        if (depHour === null || arrHour === null) continue;
+
+        var startSlot = Math.max(Math.floor(depHour) - START_HOUR, 0);
+        var endSlot = Math.min(Math.ceil(arrHour) - START_HOUR, TIME_SLOTS - 1);
+        if (arrHour !== Math.floor(arrHour)) {
+          endSlot = Math.min(Math.floor(arrHour) - START_HOUR, TIME_SLOTS - 1);
+        }
+
+        for (var slot = startSlot; slot <= endSlot; slot++) {
+          var rowIdx = timeStartIdx + slot;
+          var colIdx = v + 1;
+          var existing = allValues[rowIdx][colIdx];
+          var color = USED_COLOR;
+
+          var cellText;
+          if (slot === startSlot) {
+            cellText = entry.projectName;
+            if (entry.departure && entry.destination) {
+              cellText += '\n' + entry.departure + '→' + entry.destination;
+            }
+          } else {
+            cellText = '↓';
+          }
+
+          if (existing && existing !== '' && existing !== '↓') {
+            cellText = existing + '\n' + entry.projectName;
+            color = CONFLICT_COLOR;
+          } else if (existing === '↓') {
+            cellText = '↓ / ' + entry.projectName;
+            color = CONFLICT_COLOR;
+          }
+
+          allValues[rowIdx][colIdx] = cellText;
+          allBgs[rowIdx][colIdx] = color;
+        }
+      }
+    }
+
+    // 日付間の空行
+    if (d < dates.length - 1) {
+      allValues.push(emptyRow.slice());
+      allBgs.push(emptyBg.slice());
+    }
   }
 
-  // 列幅設定
+  // ===== 一括書き込み =====
+  var totalRows = allValues.length;
+  var fullRange = sheet.getRange(1, 1, totalRows, numCols);
+  fullRange.setValues(allValues);
+  fullRange.setBackgrounds(allBgs);
+  fullRange.setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+  fullRange.setVerticalAlignment('middle');
+  fullRange.setFontSize(9);
+
+  // タイトル行のマージとスタイル
+  sheet.getRange(1, 1, 1, numCols).merge();
+  sheet.getRange(1, 1).setFontSize(16).setFontWeight('bold').setFontColor('#ffffff').setHorizontalAlignment('center');
+
+  // 更新日時行のマージ
+  sheet.getRange(2, 1, 1, numCols).merge();
+  sheet.getRange(2, 1).setFontColor('#666666').setHorizontalAlignment('right');
+
+  // 列幅
   sheet.setColumnWidth(1, 80);
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
+  for (var v = 0; v < numVehicles; v++) {
     sheet.setColumnWidth(v + 2, 220);
   }
 
-  // 凡例
-  addConsolidatedLegend_(sheet);
-
-  // フリーズ（時間列を固定）
   sheet.setFrozenColumns(1);
+  SpreadsheetApp.flush();
 
   SpreadsheetApp.getUi().alert(
     dates.length + '日分の全体運送計画を生成しました。\n' +
@@ -93,365 +228,201 @@ function createConsolidatedSchedule() {
 }
 
 /**
- * 1日分のセクションを生成
- * @param {Sheet} sheet 対象シート
- * @param {Date} date 日付
- * @param {number} startRow 開始行
- * @returns {number} 次のセクション開始行
+ * 時刻値を数値にパース（分単位の精度）
  */
-function generateDateSection_(sheet, date, startRow) {
-  var dateStr = Utilities.formatDate(date, 'Asia/Tokyo', 'M月d日(E)');
-  var dayData = getDataByDate(date);
-  var numCols = VEHICLE_TYPES.length + 1;
+function parseTimeValue_(timeValue) {
+  if (timeValue === null || timeValue === undefined || timeValue === '') return null;
+  if (timeValue instanceof Date) return timeValue.getHours() + timeValue.getMinutes() / 60;
+  if (typeof timeValue === 'string') {
+    var match = timeValue.match(/(\d{1,2}):(\d{2})/);
+    if (match) return parseInt(match[1], 10) + parseInt(match[2], 10) / 60;
+    var hourOnly = timeValue.match(/^(\d{1,2})$/);
+    if (hourOnly) return parseInt(hourOnly[1], 10);
+  }
+  if (typeof timeValue === 'number') {
+    if (timeValue >= 0 && timeValue < 1) return timeValue * 24;
+    if (timeValue >= 0 && timeValue <= 25) return timeValue;
+  }
+  return null;
+}
 
-  // === 日付ヘッダー ===
-  sheet.getRange(startRow, 1, 1, numCols).merge();
-  sheet.getRange(startRow, 1)
-    .setValue('■ ' + dateStr)
-    .setFontSize(12)
-    .setFontWeight('bold')
-    .setBackground('#073763')
-    .setFontColor('#ffffff')
-    .setHorizontalAlignment('left');
-  sheet.setRowHeight(startRow, 32);
+/**
+ * 全体運送計画を再生成（トリガーから呼び出し用・アラートなし）
+ */
+function refreshConsolidatedSchedule() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var existing = ss.getSheetByName(CONSOLIDATED_SHEET_NAME);
+  if (!existing) return;
 
-  // === 車両ヘッダー ===
-  var headerRow = startRow + 1;
-  sheet.getRange(headerRow, 1)
-    .setValue('時間')
-    .setFontWeight('bold')
-    .setBackground('#4a86c8')
-    .setFontColor('#ffffff')
-    .setHorizontalAlignment('center');
+  var dates = getUniqueDates();
+  if (dates.length === 0) return;
 
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    sheet.getRange(headerRow, v + 2)
-      .setValue(VEHICLE_TYPES[v])
-      .setFontWeight('bold')
-      .setBackground('#4a86c8')
-      .setFontColor('#ffffff')
-      .setHorizontalAlignment('center');
+  // deleteして再作成するとトリガーからは重いので、
+  // メニューからの手動更新を推奨
+  ss.deleteSheet(existing);
+
+  var sheet = ss.insertSheet(CONSOLIDATED_SHEET_NAME);
+  var numVehicles = VEHICLE_TYPES.length;
+  var numCols = numVehicles + 1;
+
+  // createConsolidatedScheduleと同じロジックだがアラートなし
+  var allValues = [];
+  var allBgs = [];
+
+  var titleRow = ['全体運送計画'];
+  var titleBg = ['#1c4587'];
+  for (var i = 1; i < numCols; i++) { titleRow.push(''); titleBg.push('#1c4587'); }
+  allValues.push(titleRow);
+  allBgs.push(titleBg);
+
+  var updateRow = ['最終更新: ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm')];
+  var updateBg = ['#ffffff'];
+  for (var i = 1; i < numCols; i++) { updateRow.push(''); updateBg.push('#ffffff'); }
+  allValues.push(updateRow);
+  allBgs.push(updateBg);
+
+  var emptyRow = new Array(numCols).fill('');
+  var emptyBg = new Array(numCols).fill('#ffffff');
+  allValues.push(emptyRow.slice());
+  allBgs.push(emptyBg.slice());
+
+  for (var d = 0; d < dates.length; d++) {
+    buildDateSection_(dates[d], allValues, allBgs, numCols, numVehicles, emptyRow, emptyBg, d < dates.length - 1);
   }
 
-  // === ドライバー行 ===
-  var driverRow = startRow + 2;
-  sheet.getRange(driverRow, 1)
-    .setValue('ドライバー')
-    .setFontWeight('bold')
-    .setBackground('#cfe2f3')
-    .setHorizontalAlignment('center')
-    .setFontSize(9);
+  var totalRows = allValues.length;
+  var fullRange = sheet.getRange(1, 1, totalRows, numCols);
+  fullRange.setValues(allValues);
+  fullRange.setBackgrounds(allBgs);
+  fullRange.setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+  fullRange.setVerticalAlignment('middle');
+  fullRange.setFontSize(9);
 
-  // === アサイン状況行 ===
-  var assignRow = startRow + 3;
-  sheet.getRange(assignRow, 1)
-    .setValue('アサイン')
-    .setFontWeight('bold')
-    .setBackground('#cfe2f3')
-    .setHorizontalAlignment('center')
-    .setFontSize(9);
+  sheet.getRange(1, 1, 1, numCols).merge();
+  sheet.getRange(1, 1).setFontSize(16).setFontWeight('bold').setFontColor('#ffffff').setHorizontalAlignment('center');
+  sheet.getRange(2, 1, 1, numCols).merge();
+  sheet.getRange(2, 1).setFontColor('#666666').setHorizontalAlignment('right');
 
-  // 車両ごとにドライバー・アサイン情報を反映
-  var vehicleData = groupByVehicle_(dayData);
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    var col = v + 2;
+  sheet.setColumnWidth(1, 80);
+  for (var v = 0; v < numVehicles; v++) {
+    sheet.setColumnWidth(v + 2, 220);
+  }
+  sheet.setFrozenColumns(1);
+  SpreadsheetApp.flush();
+}
+
+/**
+ * 1日分のセクションを配列に追加（内部用）
+ */
+function buildDateSection_(date, allValues, allBgs, numCols, numVehicles, emptyRow, emptyBg, addSeparator) {
+  var dateStr = Utilities.formatDate(date, 'Asia/Tokyo', 'M月d日(E)');
+  var dayData = getDataByDate(date);
+
+  // 日付ヘッダー
+  var dateRow = ['■ ' + dateStr];
+  var dateBg = ['#073763'];
+  for (var i = 1; i < numCols; i++) { dateRow.push(''); dateBg.push('#073763'); }
+  allValues.push(dateRow);
+  allBgs.push(dateBg);
+
+  // 車両ヘッダー
+  var vehRow = ['時間'];
+  var vehBg = ['#4a86c8'];
+  for (var v = 0; v < numVehicles; v++) { vehRow.push(VEHICLE_TYPES[v]); vehBg.push('#4a86c8'); }
+  allValues.push(vehRow);
+  allBgs.push(vehBg);
+
+  // ドライバー行
+  var drvRow = ['ドライバー'];
+  var drvBg = ['#cfe2f3'];
+  for (var v = 0; v < numVehicles; v++) { drvRow.push(''); drvBg.push('#ffffff'); }
+  allValues.push(drvRow);
+  allBgs.push(drvBg);
+
+  // アサイン行
+  var asnRow = ['アサイン'];
+  var asnBg = ['#cfe2f3'];
+  for (var v = 0; v < numVehicles; v++) { asnRow.push(''); asnBg.push('#f8f9fa'); }
+  allValues.push(asnRow);
+  allBgs.push(asnBg);
+
+  // 車両データグループ化
+  var vehicleData = {};
+  for (var i = 0; i < dayData.length; i++) {
+    var veh = dayData[i].vehicle;
+    if (!vehicleData[veh]) vehicleData[veh] = [];
+    vehicleData[veh].push(dayData[i]);
+  }
+
+  var drvIdx = allValues.length - 2;
+  var asnIdx = allValues.length - 1;
+  for (var v = 0; v < numVehicles; v++) {
     var entries = vehicleData[VEHICLE_TYPES[v]];
-
-    sheet.getRange(driverRow, col).setBackground('#ffffff');
-    sheet.getRange(assignRow, col).setBackground('#f8f9fa');
-
     if (!entries || entries.length === 0) continue;
-
-    // ドライバー名を集約
     var drivers = [];
     var worstStatus = 'アサイン済み';
     for (var e = 0; e < entries.length; e++) {
-      if (entries[e].driver && drivers.indexOf(entries[e].driver) === -1) {
-        drivers.push(entries[e].driver);
-      }
+      if (entries[e].driver && drivers.indexOf(entries[e].driver) === -1) drivers.push(entries[e].driver);
       var st = entries[e].assignStatus;
-      if (st === '未手配') {
-        worstStatus = '未手配';
-      } else if (st === '手配中' && worstStatus !== '未手配') {
-        worstStatus = '手配中';
-      }
+      if (st === '未手配') worstStatus = '未手配';
+      else if (st === '手配中' && worstStatus !== '未手配') worstStatus = '手配中';
     }
-
-    if (drivers.length > 0) {
-      sheet.getRange(driverRow, col).setValue(drivers.join(', '));
-    }
-
-    sheet.getRange(assignRow, col).setValue(worstStatus);
-    applyAssignColor_(sheet, assignRow, col, worstStatus);
+    if (drivers.length > 0) allValues[drvIdx][v + 1] = drivers.join(', ');
+    allValues[asnIdx][v + 1] = worstStatus;
+    if (worstStatus === '未手配') allBgs[asnIdx][v + 1] = '#f4cccc';
+    else if (worstStatus === '手配中') allBgs[asnIdx][v + 1] = '#fff2cc';
+    else allBgs[asnIdx][v + 1] = '#d9ead3';
   }
 
-  // アサイン状況プルダウン
-  var assignValidation = SpreadsheetApp.newDataValidation()
-    .requireValueInList(ASSIGN_STATUS_OPTIONS, true)
-    .setAllowInvalid(false)
-    .build();
-  sheet.getRange(assignRow, 2, 1, VEHICLE_TYPES.length).setDataValidation(assignValidation);
-
-  // === 時間スロット ===
-  var timeStartRow = startRow + 4;
+  // 時間スロット
+  var timeStartIdx = allValues.length;
   for (var h = 0; h < TIME_SLOTS; h++) {
     var hour = START_HOUR + h;
     var displayHour = hour < 24 ? hour : hour - 24;
     var timeLabel = ('0' + displayHour).slice(-2) + ':00';
     if (hour >= 24) timeLabel += '(翌)';
-
-    var row = timeStartRow + h;
-    sheet.getRange(row, 1)
-      .setValue(timeLabel)
-      .setFontWeight('bold')
-      .setBackground('#e8f0fe')
-      .setHorizontalAlignment('center')
-      .setFontSize(9);
-    sheet.setRowHeight(row, 32);
-
-    // 交互の背景色
-    for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-      var bgColor = (h % 2 === 0) ? '#ffffff' : '#f8f9fa';
-      sheet.getRange(row, v + 2).setBackground(bgColor);
-    }
+    var tRow = [timeLabel];
+    var tBg = ['#e8f0fe'];
+    for (var v = 0; v < numVehicles; v++) { tRow.push(''); tBg.push((h % 2 === 0) ? '#ffffff' : '#f8f9fa'); }
+    allValues.push(tRow);
+    allBgs.push(tBg);
   }
 
-  // データを時間スロットに反映
-  populateConsolidatedData_(sheet, vehicleData, timeStartRow);
-
-  // 罫線
-  var sectionRange = sheet.getRange(headerRow, 1, TIME_SLOTS + 3, numCols);
-  sectionRange.setBorder(true, true, true, true, true, true,
-    '#b7b7b7', SpreadsheetApp.BorderStyle.SOLID);
-
-  // ヘッダー下の太線
-  sheet.getRange(headerRow, 1, 1, numCols).setBorder(
-    null, null, true, null, null, null,
-    '#4a86c8', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
-
-  return timeStartRow + TIME_SLOTS;
-}
-
-/**
- * データを車両ごとにグループ化
- */
-function groupByVehicle_(dayData) {
-  var result = {};
-  for (var i = 0; i < dayData.length; i++) {
-    var vehicle = dayData[i].vehicle;
-    if (!result[vehicle]) result[vehicle] = [];
-    result[vehicle].push(dayData[i]);
-  }
-  return result;
-}
-
-/**
- * 時間スロットにデータを反映
- */
-function populateConsolidatedData_(sheet, vehicleData, timeStartRow) {
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    var vehicleName = VEHICLE_TYPES[v];
-    var col = v + 2;
-    var entries = vehicleData[vehicleName];
-
+  // データ反映
+  for (var v = 0; v < numVehicles; v++) {
+    var entries = vehicleData[VEHICLE_TYPES[v]];
     if (!entries || entries.length === 0) continue;
-
     for (var e = 0; e < entries.length; e++) {
       var entry = entries[e];
       var depHour = parseTimeValue_(entry.departureTime);
       var arrHour = parseTimeValue_(entry.arrivalTime);
-
       if (depHour === null || arrHour === null) continue;
-
       var startSlot = Math.max(Math.floor(depHour) - START_HOUR, 0);
       var endSlot = Math.min(Math.ceil(arrHour) - START_HOUR, TIME_SLOTS - 1);
-
-      // 半端な到着時刻（例: 21:30 → 21時台まで表示）
-      if (arrHour !== Math.floor(arrHour)) {
-        endSlot = Math.min(Math.floor(arrHour) - START_HOUR, TIME_SLOTS - 1);
-      }
+      if (arrHour !== Math.floor(arrHour)) endSlot = Math.min(Math.floor(arrHour) - START_HOUR, TIME_SLOTS - 1);
 
       for (var slot = startSlot; slot <= endSlot; slot++) {
-        var row = timeStartRow + slot;
-        var existing = sheet.getRange(row, col).getValue();
+        var rowIdx = timeStartIdx + slot;
+        var colIdx = v + 1;
+        var existing = allValues[rowIdx][colIdx];
         var color = USED_COLOR;
-
         var cellText;
         if (slot === startSlot) {
           cellText = entry.projectName;
-          if (entry.departure && entry.destination) {
-            cellText += '\n' + entry.departure + '→' + entry.destination;
-          }
+          if (entry.departure && entry.destination) cellText += '\n' + entry.departure + '→' + entry.destination;
         } else {
           cellText = '↓';
         }
-
-        // 重複チェック
-        if (existing && existing !== '' && existing !== '↓') {
-          cellText = existing + '\n' + entry.projectName;
-          color = CONFLICT_COLOR;
-        } else if (existing === '↓') {
-          cellText = '↓ / ' + entry.projectName;
-          color = CONFLICT_COLOR;
-        }
-
-        sheet.getRange(row, col)
-          .setValue(cellText)
-          .setBackground(color)
-          .setVerticalAlignment('middle')
-          .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
-          .setFontSize(9);
+        if (existing && existing !== '' && existing !== '↓') { cellText = existing + '\n' + entry.projectName; color = CONFLICT_COLOR; }
+        else if (existing === '↓') { cellText = '↓ / ' + entry.projectName; color = CONFLICT_COLOR; }
+        allValues[rowIdx][colIdx] = cellText;
+        allBgs[rowIdx][colIdx] = color;
       }
     }
   }
-}
 
-/**
- * 時刻値を数値（時間）にパース
- * Date/文字列/数値に対応
- */
-function parseTimeValue_(timeValue) {
-  if (timeValue === null || timeValue === undefined || timeValue === '') return null;
-
-  // Date オブジェクト
-  if (timeValue instanceof Date) {
-    var h = timeValue.getHours();
-    var m = timeValue.getMinutes();
-    return h + m / 60;
+  if (addSeparator) {
+    allValues.push(emptyRow.slice());
+    allBgs.push(emptyBg.slice());
   }
-
-  // 文字列 "06:00", "21:30" 等
-  if (typeof timeValue === 'string') {
-    var match = timeValue.match(/(\d{1,2}):(\d{2})/);
-    if (match) {
-      return parseInt(match[1], 10) + parseInt(match[2], 10) / 60;
-    }
-    // 時間のみ "6", "21" 等
-    var hourOnly = timeValue.match(/^(\d{1,2})$/);
-    if (hourOnly) {
-      return parseInt(hourOnly[1], 10);
-    }
-  }
-
-  // 数値（日付のシリアル値や時刻の小数）
-  if (typeof timeValue === 'number') {
-    if (timeValue >= 0 && timeValue < 1) {
-      // 時刻のシリアル値（0.25 = 6:00, 0.5 = 12:00）
-      return timeValue * 24;
-    }
-    if (timeValue >= 0 && timeValue <= 25) {
-      return timeValue;
-    }
-  }
-
-  return null;
-}
-
-/**
- * アサイン状況に応じたセル色を適用
- */
-function applyAssignColor_(sheet, row, col, status) {
-  if (status === '未手配') {
-    sheet.getRange(row, col)
-      .setBackground('#f4cccc')
-      .setFontColor('#cc0000')
-      .setFontWeight('bold');
-  } else if (status === '手配中') {
-    sheet.getRange(row, col)
-      .setBackground('#fff2cc')
-      .setFontColor('#b45f06')
-      .setFontWeight('bold');
-  } else if (status === 'アサイン済み') {
-    sheet.getRange(row, col)
-      .setBackground('#d9ead3')
-      .setFontColor('#38761d')
-      .setFontWeight('bold');
-  }
-}
-
-/**
- * 統合スケジュールの凡例を追加
- */
-function addConsolidatedLegend_(sheet) {
-  var legendCol = VEHICLE_TYPES.length + 3;
-  var row = 4;
-
-  sheet.getRange(row, legendCol).setValue('【凡例】');
-  sheet.getRange(row, legendCol).setFontWeight('bold').setFontSize(10);
-  sheet.setColumnWidth(legendCol, 160);
-  row++;
-
-  sheet.getRange(row, legendCol).setValue('使用中')
-    .setBackground(USED_COLOR).setFontSize(9);
-  row++;
-  sheet.getRange(row, legendCol).setValue('空き')
-    .setBackground('#ffffff').setFontSize(9);
-  row++;
-  sheet.getRange(row, legendCol).setValue('重複（要確認）')
-    .setBackground(CONFLICT_COLOR).setFontColor('#ffffff')
-    .setFontWeight('bold').setFontSize(9);
-  row += 2;
-
-  sheet.getRange(row, legendCol).setValue('【アサイン状況】');
-  sheet.getRange(row, legendCol).setFontWeight('bold').setFontSize(10);
-  row++;
-
-  sheet.getRange(row, legendCol).setValue('未手配')
-    .setBackground('#f4cccc').setFontColor('#cc0000').setFontSize(9);
-  row++;
-  sheet.getRange(row, legendCol).setValue('手配中')
-    .setBackground('#fff2cc').setFontColor('#b45f06').setFontSize(9);
-  row++;
-  sheet.getRange(row, legendCol).setValue('アサイン済み')
-    .setBackground('#d9ead3').setFontColor('#38761d').setFontSize(9);
-}
-
-/**
- * 全体運送計画を再生成（メニューやトリガーから呼び出し用）
- */
-function refreshConsolidatedSchedule() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var existing = ss.getSheetByName(CONSOLIDATED_SHEET_NAME);
-  if (!existing) return; // シートが存在しない場合はスキップ
-
-  // 既存データを確認
-  var dates = getUniqueDates();
-  if (dates.length === 0) return;
-
-  // サイレント再生成（アラートなし）
-  ss.deleteSheet(existing);
-  var sheet = ss.insertSheet(CONSOLIDATED_SHEET_NAME);
-
-  var numCols = VEHICLE_TYPES.length + 1;
-
-  sheet.getRange(1, 1, 1, numCols).merge();
-  sheet.getRange(1, 1)
-    .setValue('全体運送計画')
-    .setFontSize(16)
-    .setFontWeight('bold')
-    .setBackground('#1c4587')
-    .setFontColor('#ffffff')
-    .setHorizontalAlignment('center');
-  sheet.setRowHeight(1, 40);
-
-  sheet.getRange(2, 1, 1, numCols).merge();
-  sheet.getRange(2, 1)
-    .setValue('最終更新: ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm'))
-    .setFontSize(9)
-    .setFontColor('#666666')
-    .setHorizontalAlignment('right');
-
-  var currentRow = 4;
-  for (var d = 0; d < dates.length; d++) {
-    currentRow = generateDateSection_(sheet, dates[d], currentRow);
-    currentRow += 1;
-  }
-
-  sheet.setColumnWidth(1, 80);
-  for (var v = 0; v < VEHICLE_TYPES.length; v++) {
-    sheet.setColumnWidth(v + 2, 220);
-  }
-
-  addConsolidatedLegend_(sheet);
-  sheet.setFrozenColumns(1);
 }

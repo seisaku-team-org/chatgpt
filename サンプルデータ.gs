@@ -1,12 +1,5 @@
 /**
  * サンプルデータ投入
- *
- * 議事録のタイ人案件・モノai案件を基にした
- * テスト用サンプルデータを概要シートに投入する。
- */
-
-/**
- * サンプルデータを概要シートに投入
  */
 function insertSampleData() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -17,9 +10,7 @@ function insertSampleData() {
     return;
   }
 
-  // 4月13日（搬入日）のサンプルデータ
   var sampleData = [
-    // 4/13 搬入日
     [new Date(2026, 3, 13), 'タイ人様 搬入', 'デュトロ（自社トラック）',
      '倉庫', 'ビッグサイト', '06:00', '08:00', '', '未手配',
      'W2様の荷物も積載。搬入後コインパーキングへ移動'],
@@ -35,16 +26,11 @@ function insertSampleData() {
     [new Date(2026, 3, 13), 'アトラス トラス引取り', 'キャラバン',
      'アトラス', '倉庫', '14:00', '16:00', '', '未手配',
      'ビッグサイトから近い。搬入後にトラス引取り'],
-
-    // 4/14 設営2日目
     [new Date(2026, 3, 14), 'タイ人様 設営2日目', 'デュトロ（自社トラック）',
      '倉庫', 'ビッグサイト', '06:00', '08:00', '', '未手配',
      '13時頃お客様確認予定。職人1人残す'],
     [new Date(2026, 3, 14), 'PDR搬入', 'デュトロ（自社トラック）',
-     '倉庫', 'ビッグサイト', '09:00', '11:00', '', '未手配',
-     ''],
-
-    // 4/17 撤去日
+     '倉庫', 'ビッグサイト', '09:00', '11:00', '', '未手配', ''],
     [new Date(2026, 3, 17), 'タイ人様 撤去', 'デュトロ（自社トラック）',
      'ビッグサイト', '倉庫', '17:00', '21:30', '', '未手配',
      '17時開始、21時半撤去完了予定'],
@@ -53,24 +39,19 @@ function insertSampleData() {
      '3案件分の梱包資材とPDR脚立を回収'],
   ];
 
-  // データ投入
   var startRow = sheet.getLastRow() + 1;
   if (startRow < 2) startRow = 2;
 
-  for (var i = 0; i < sampleData.length; i++) {
-    sheet.getRange(startRow + i, 1, 1, sampleData[i].length).setValues([sampleData[i]]);
-  }
-
-  // 日付フォーマット適用
+  // 一括書き込み
+  sheet.getRange(startRow, 1, sampleData.length, sampleData[0].length).setValues(sampleData);
   sheet.getRange(startRow, 1, sampleData.length, 1).setNumberFormat('yyyy/MM/dd');
   sheet.getRange(startRow, 6, sampleData.length, 2).setNumberFormat('HH:mm');
 
+  SpreadsheetApp.flush();
   SpreadsheetApp.getUi().alert(
     'サンプルデータを投入しました。\n' +
     '・4/13: 搬入日（タイ人様・モノai・クラフトフィックス・アトラス）\n' +
     '・4/14: 設営2日目（タイ人様・PDR）\n' +
-    '・4/17: 撤去日（タイ人様・梱包資材回収）\n\n' +
-    'メニュー「シフト表管理 > 全日程の詳細スケジュールを一括生成」で\n' +
-    '運送計画シートを作成できます。'
+    '・4/17: 撤去日（タイ人様・梱包資材回収）'
   );
 }
